@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Spark Quest — Delivery RPG & Tycoon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            sparkBlue: '#0071DC',
+            sparkYellow: '#FFC220',
+            darkBg: '#090D16',
+            darkCard: '#111827',
+            darkSurface: '#1E293B',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-primary: #090D16;
+      --bg-card: #111827;
+      --bg-surface: #1E293B;
+      --accent-primary: #0071DC;
+      --accent-gold: #FFC220;
+      --accent-emerald: #10B981;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+    }
+
+    /* Theme Overrides */
+    body.theme-cyber {
+      --bg-primary: #070614;
+      --bg-card: #110E29;
+      --bg-surface: #1D1842;
+      --accent-primary: #A855F7;
+      --accent-gold: #22D3EE;
+      --accent-emerald: #34D399;
+      --border-subtle: rgba(168, 85, 247, 0.28);
+    }
+
+    body.theme-mogul {
+      --bg-primary: #0C0A06;
+      --bg-card: #18140C;
+      --bg-surface: #272013;
+      --accent-primary: #D97706;
+      --accent-gold: #FBBF24;
+      --accent-emerald: #10B981;
+      --border-subtle: rgba(251, 191, 36, 0.25);
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+      transition: background-color 0.3s ease;
+    }
+
+    .themed-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-subtle);
+    }
+
+    .themed-surface {
+      background-color: var(--bg-surface);
+      border-color: var(--border-subtle);
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      75% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: fixed;
+      top: 0;
+      width: 9px;
+      height: 9px;
+      z-index: 100;
+      pointer-events: none;
+      border-radius: 2px;
+      animation: confettiFall 2.4s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28 selection:bg-sparkBlue selection:text-white">
+
+  <!-- Confetti Layer -->
+  <div id="confetti-container" class="pointer-events-none fixed inset-0 z-50 overflow-hidden"></div>
+
+  <!-- Toast Banner Stack -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-[440px] pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Main Centered App Shell (max-w-[480px]) -->
+  <div class="max-w-[480px] mx-auto px-3.5 pt-3.5">
+
+    <!-- TOP BAR: Branding + Dual Currency + Streak -->
+    <header class="flex items-center justify-between gap-2 mb-3.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-br from-sparkBlue to-blue-700 flex items-center justify-center shadow-lg shadow-blue-900/40 border border-blue-400/30">
+          <svg class="w-5 h-5 text-sparkYellow" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 1L13.8 8.2L21 6.5L15.8 12L21 17.5L13.8 15.8L12 23L10.2 15.8L3 17.5L8.2 12L3 6.5L10.2 8.2L12 1Z"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base font-black tracking-tight text-white leading-none">SPARK QUEST</h1>
+          </div>
+          <p id="active-title-badge" class="text-[11px] font-bold text-blue-400 truncate mt-0.5">Rookie Runner</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Karma Coins Pill (1:1 with USD) -->
+        <button onclick="switchTab('loot')" class="flex items-center gap-1.5 bg-amber-500/15 border border-amber-400/35 px-2.5 py-1.5 rounded-xl active:scale-95 transition" title="Karma Coins (1.00 KC = $1.00)">
+          <span class="text-sm leading-none">🪙</span>
+          <span id="header-coins" class="text-xs font-black text-sparkYellow">0.00 KC</span>
+        </button>
+
+        <!-- Streak Pill -->
+        <div id="header-streak-pill" class="flex items-center gap-1 bg-orange-500/15 border border-orange-500/30 px-2.5 py-1.5 rounded-xl">
+          <span class="text-sm leading-none">🔥</span>
+          <span id="header-streak" class="text-xs font-black text-orange-400">0d</span>
+          <span id="header-shield-icon" class="hidden text-xs ml-0.5" title="Streak Shield Active">🛡️</span>
+        </div>
+
+        <!-- Backup / Settings Modal Trigger -->
+        <button onclick="openSettingsModal()" aria-label="Settings & Backup" class="p-2 rounded-xl themed-card border text-slate-300 hover:text-white active:scale-95 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: DASHBOARD                                          -->
+    <!-- ========================================================= -->
+    <main id="view-dashboard" class="space-y-3.5">
+
+      <!-- Level & XP Hero Card -->
+      <section class="themed-card rounded-2xl p-4 border shadow-xl relative overflow-hidden">
+        <div class="flex items-start justify-between mb-2">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span id="driver-rank-pill" class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-sparkBlue/20 text-blue-300 border border-sparkBlue/30">Rookie Runner</span>
+              <span id="combo-status-pill" class="hidden text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30">⚡ Radar Hot</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <h2 class="text-2xl font-black text-white">Level <span id="dash-level" class="text-sparkYellow">1</span></h2>
+              <span id="dash-total-xp" class="text-xs font-semibold text-slate-400">0 Total XP</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Karma Coins (KC)</div>
+            <div class="text-lg font-black text-sparkYellow flex items-center justify-end gap-1">
+              <span>🪙</span>
+              <span id="dash-coins">0.00 KC</span>
+            </div>
+            <div class="text-[10px] text-slate-400">$1.00 = 1.00 KC</div>
+          </div>
+        </div>
+
+        <!-- XP Bar -->
+        <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-800 mb-1">
+          <div id="dash-xp-bar" class="h-full rounded-full bg-gradient-to-r from-sparkBlue via-blue-400 to-sparkYellow transition-all duration-500" style="width: 0%;"></div>
+        </div>
+        <div class="flex justify-between text-[11px] font-semibold text-slate-400 mb-3.5">
+          <span id="dash-xp-fraction">0 / 1,000 XP</span>
+          <span id="dash-xp-next">1,000 XP to Level 2</span>
+        </div>
+
+        <!-- Today's Shift Telemetry -->
+        <div class="grid grid-cols-4 gap-2 pt-3 border-t border-slate-800/80">
+          <div class="bg-slate-950/70 rounded-xl p-2 text-center border border-slate-800/70">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Real $</div>
+            <div id="stat-today-cash" class="text-sm font-black text-emerald-400 mt-0.5">$0.00</div>
+          </div>
+          <div class="bg-slate-950/70 rounded-xl p-2 text-center border border-slate-800/70">
+            <div class="text-[10px] font-bold uppercase text-slate-400">RT Miles</div>
+            <div id="stat-today-miles" class="text-sm font-black text-white mt-0.5">0.0</div>
+          </div>
+          <div class="bg-slate-950/70 rounded-xl p-2 text-center border border-slate-800/70">
+            <div class="text-[10px] font-bold uppercase text-slate-400">$/Mile</div>
+            <div id="stat-today-dm" class="text-sm font-black text-sparkYellow mt-0.5">$0.00</div>
+          </div>
+          <div class="bg-slate-950/70 rounded-xl p-2 text-center border border-slate-800/70">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Trips</div>
+            <div id="stat-today-trips" class="text-sm font-black text-blue-400 mt-0.5">0</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Primary Log Trip CTA Button -->
+      <button onclick="openTripModal()" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-black text-base tracking-wide shadow-lg shadow-emerald-950/60 active:scale-[0.98] transition flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-xl bg-slate-950/20 flex items-center justify-center text-xl">⚡</span>
+          <div class="text-left">
+            <div class="leading-none font-black">LOG COMPLETED TRIP</div>
+            <div class="text-[11px] font-bold text-slate-900 mt-0.5">Earn XP + 1:1 Karma Coins (KC)</div>
+          </div>
+        </div>
+        <span class="text-xl font-black">→</span>
+      </button>
+
+      <!-- Weekly Boss Fight Bar -->
+      <section class="themed-card rounded-2xl p-4 border shadow-lg">
+        <div class="flex items-center justify-between mb-1.5">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">👹</span>
+            <div>
+              <h3 class="text-xs font-black uppercase tracking-wider text-rose-400">Weekly Boss: Quota Titan</h3>
+              <p class="text-[11px] text-slate-400">Deal $1 damage per $1 earned this week</p>
+            </div>
+          </div>
+          <button onclick="editWeeklyBossGoal()" class="text-[11px] font-bold text-slate-300 bg-slate-800/90 hover:bg-slate-700 px-2.5 py-1 rounded-lg border border-slate-700 active:scale-95 transition">
+            Goal: $<span id="boss-goal-display">500</span> ✎
+          </button>
+        </div>
+
+        <!-- Boss HP Bar -->
+        <div class="w-full h-4 bg-slate-950 rounded-full overflow-hidden p-0.5 border border-rose-950/80 my-2 relative">
+          <div id="boss-hp-bar" class="h-full rounded-full bg-gradient-to-r from-rose-600 via-red-500 to-orange-500 transition-all duration-500" style="width: 100%;"></div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] font-bold">
+          <span id="boss-hp-text" class="text-rose-300">HP: $500.00 / $500.00</span>
+          <span id="boss-reward-status" class="text-sparkYellow">Slay Bonus: +500 XP & +10.00 🪙 KC</span>
+        </div>
+      </section>
+
+      <!-- 3 Daily Bounties -->
+      <section class="themed-card rounded-2xl p-4 border shadow-lg">
+        <div class="flex items-center justify-between mb-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-base">🎯</span>
+            <h3 class="text-sm font-black text-white">Daily Shift Bounties</h3>
+          </div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Auto-resets daily</span>
+        </div>
+        <p class="text-xs text-slate-400 mb-3">Tap to claim bonus XP & Karma Coins (KC) when completed.</p>
+
+        <div id="daily-bounties-list" class="space-y-2.5">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: UPGRADE SHOP / GARAGE & GEAR                       -->
+    <!-- ========================================================= -->
+    <section id="view-upgrades" class="hidden space-y-3.5">
+      <div class="themed-card rounded-2xl p-4 border shadow-lg">
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="text-base font-black text-white flex items-center gap-2">
+            <span>🛠️</span>
+            <span>Garage & Gear Upgrades</span>
+          </h2>
+          <span class="text-xs font-black text-sparkYellow bg-amber-500/15 border border-amber-400/30 px-2.5 py-1 rounded-lg">🪙 <span id="shop-coins-display">0.00 KC</span></span>
+        </div>
+        <p class="text-xs text-slate-400 mb-3">Invest your Karma Coins (1.00 KC = $1.00) into permanent passive multipliers, streak shields, and custom themes.</p>
+
+        <!-- Sub-filters -->
+        <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 mb-4">
+          <button onclick="filterUpgrades('all')" id="upg-filter-all" class="upg-filter-btn py-1.5 rounded-lg text-xs font-extrabold bg-sparkBlue text-white">All Gear</button>
+          <button onclick="filterUpgrades('logistics')" id="upg-filter-logistics" class="upg-filter-btn py-1.5 rounded-lg text-xs font-bold text-slate-400">Logistics</button>
+          <button onclick="filterUpgrades('cosmetic')" id="upg-filter-cosmetic" class="upg-filter-btn py-1.5 rounded-lg text-xs font-bold text-slate-400">Themes & Titles</button>
+        </div>
+
+        <div id="upgrades-list" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: REAL-LIFE LOOT VAULT                               -->
+    <!-- ========================================================= -->
+    <section id="view-loot" class="hidden space-y-3.5">
+      <div class="themed-card rounded-2xl p-4 border shadow-lg">
+        <div class="flex items-center justify-between mb-1">
+          <h2 class="text-base font-black text-white flex items-center gap-2">
+            <span>🏆</span>
+            <span>Real-World Loot Vault</span>
+          </h2>
+          <span class="text-xs font-black text-sparkYellow bg-amber-500/15 border border-amber-400/30 px-2.5 py-1 rounded-lg">🪙 <span id="loot-coins-display">0.00 KC</span></span>
+        </div>
+        <p class="text-xs text-slate-400 mb-3.5">Cash in your Karma Coins (1:1 with real dollars) for guilt-free real-world treats & hobby gear.</p>
+
+        <div id="loot-rewards-list" class="space-y-2.5 mb-4">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Add Custom Reward Form -->
+        <div class="pt-3.5 border-t border-slate-800">
+          <div class="text-xs font-extrabold text-slate-300 mb-2">+ Add Custom Real-Life Reward</div>
+          <div class="space-y-2">
+            <input type="text" id="new-reward-title" placeholder="e.g. New Roll of Filament / Retail Box of Cards" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-sparkBlue" />
+            <div class="flex gap-2">
+              <div class="relative flex-1">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs">🪙</span>
+                <input type="number" id="new-reward-cost" placeholder="KC Cost (e.g. 25.00)" min="0.50" step="0.50" inputmode="decimal" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-8 pr-3 py-2.5 text-xs font-extrabold text-sparkYellow placeholder-slate-500 focus:outline-none focus:border-sparkBlue" />
+              </div>
+              <button onclick="addCustomLootReward()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs active:scale-95 transition">Add Loot</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Redemption History -->
+      <div class="themed-card rounded-2xl p-4 border shadow-lg">
+        <h3 class="text-xs font-black uppercase tracking-wider text-slate-400 mb-2.5">Redemption History</h3>
+        <div id="redemption-history-list" class="space-y-2 max-h-56 overflow-y-auto">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: HISTORY & LIFETIME STATS                           -->
+    <!-- ========================================================= -->
+    <section id="view-history" class="hidden space-y-3.5">
+      <!-- Lifetime Summary Card -->
+      <div class="themed-card rounded-2xl p-4 border shadow-lg">
+        <h2 class="text-base font-black text-white mb-3 flex items-center gap-2">
+          <span>📊</span>
+          <span>Career Telemetry</span>
+        </h2>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Lifetime Spark Earnings</div>
+            <div id="life-cash" class="text-lg font-black text-emerald-400 mt-0.5">$0.00</div>
+          </div>
+          <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Lifetime $/Mile Avg</div>
+            <div id="life-dm" class="text-lg font-black text-sparkYellow mt-0.5">$0.00 / mi</div>
+          </div>
+          <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Total Trips & Miles</div>
+            <div id="life-trips-miles" class="text-sm font-black text-white mt-0.5">0 trips • 0.0 mi</div>
+          </div>
+          <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Lifetime Karma Coins</div>
+            <div id="life-coins" class="text-sm font-black text-amber-300 mt-0.5">🪙 0.00 KC</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trip Log Feed -->
+      <div class="themed-card rounded-2xl p-4 border shadow-lg">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-black text-white">Completed Trips</h3>
+          <span id="history-count-badge" class="text-xs font-bold text-slate-400">0 logs</span>
+        </div>
+        <div id="trip-history-list" class="space-y-2.5 max-h-[55vh] overflow-y-auto pr-0.5">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM NAVIGATION BAR                                     -->
+  <!-- ========================================================= -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur-md border-t border-slate-800/90 px-2 py-2">
+    <div class="max-w-[480px] mx-auto grid grid-cols-4 gap-1">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn py-2 px-1 rounded-xl flex flex-col items-center gap-0.5 text-sparkYellow bg-slate-900/90 font-extrabold transition">
+        <span class="text-lg leading-none">🏠</span>
+        <span class="text-[11px]">Dashboard</span>
+      </button>
+      <button onclick="switchTab('upgrades')" id="nav-upgrades" class="nav-btn py-2 px-1 rounded-xl flex flex-col items-center gap-0.5 text-slate-400 hover:text-white font-bold transition relative">
+        <span class="text-lg leading-none">🛠️</span>
+        <span class="text-[11px]">Upgrades</span>
+        <span id="nav-upgrade-dot" class="hidden absolute top-1.5 right-5 w-2 h-2 rounded-full bg-emerald-400"></span>
+      </button>
+      <button onclick="switchTab('loot')" id="nav-loot" class="nav-btn py-2 px-1 rounded-xl flex flex-col items-center gap-0.5 text-slate-400 hover:text-white font-bold transition">
+        <span class="text-lg leading-none">🏆</span>
+        <span class="text-[11px]">Loot Vault</span>
+      </button>
+      <button onclick="switchTab('history')" id="nav-history" class="nav-btn py-2 px-1 rounded-xl flex flex-col items-center gap-0.5 text-slate-400 hover:text-white font-bold transition">
+        <span class="text-lg leading-none">📜</span>
+        <span class="text-[11px]">History</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- QUICK TRIP LOGGER DRAWER MODAL                            -->
+  <!-- ========================================================= -->
+  <div id="trip-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="themed-card border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl w-full max-w-[480px] p-5 shadow-2xl animate-slide-up max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3.5">
+        <div>
+          <h3 class="text-lg font-black text-white">Log Completed Trip</h3>
+          <p class="text-xs text-slate-400">Real payouts convert 1:1 into Karma Coins (KC) + XP</p>
+        </div>
+        <button onclick="closeTripModal()" class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 hover:text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <!-- 1. Trip Type Selector -->
+      <div class="grid grid-cols-3 gap-2 mb-3.5">
+        <button type="button" onclick="selectTripType('curbside')" id="modal-type-curbside" class="trip-type-card p-3 rounded-xl border-2 border-sparkBlue bg-sparkBlue/15 text-left transition active:scale-95">
+          <div class="text-xl mb-1">🚗</div>
+          <div class="text-xs font-black text-white">Curbside</div>
+          <div class="text-[10px] font-bold text-blue-300">100 Base XP</div>
+        </button>
+        <button type="button" onclick="selectTripType('shop')" id="modal-type-shop" class="trip-type-card p-3 rounded-xl border-2 border-slate-800 bg-slate-900/80 text-left transition active:scale-95">
+          <div class="text-xl mb-1">🛒</div>
+          <div class="text-xs font-black text-slate-200">Shop & Del</div>
+          <div class="text-[10px] font-bold text-slate-400">150 Base XP</div>
+        </button>
+        <button type="button" onclick="selectTripType('gmd')" id="modal-type-gmd" class="trip-type-card p-3 rounded-xl border-2 border-slate-800 bg-slate-900/80 text-left transition active:scale-95">
+          <div class="text-xl mb-1">📦</div>
+          <div class="text-xs font-black text-slate-200">GMD / Dot</div>
+          <div class="text-[10px] font-bold text-slate-400">200 Base XP</div>
+        </button>
+      </div>
+
+      <!-- 2. Stops Stepper -->
+      <div class="flex items-center justify-between bg-slate-950/90 p-3 rounded-xl border border-slate-800 mb-3.5">
+        <div>
+          <div class="text-xs font-extrabold text-white">Drop-off Stops</div>
+          <div class="text-[11px] text-slate-400" id="modal-stops-hint">+25 XP per extra curbside stop</div>
+        </div>
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="adjustModalStops(-1)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg active:scale-90 transition">−</button>
+          <span id="modal-stops-val" class="w-6 text-center text-lg font-black text-sparkYellow">1</span>
+          <button type="button" onclick="adjustModalStops(1)" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black text-lg active:scale-90 transition">+</button>
+        </div>
+      </div>
+
+      <!-- 3. Payout, Miles, Minutes -->
+      <div class="grid grid-cols-3 gap-2.5 mb-3.5">
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Real Payout ($)</label>
+          <input type="number" step="0.01" inputmode="decimal" id="modal-payout" placeholder="24.50" oninput="updateTripPreview()" class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none rounded-xl px-3 py-3 text-base font-black text-emerald-400 placeholder-slate-600" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">RT Miles</label>
+          <input type="number" step="0.1" inputmode="decimal" id="modal-miles" placeholder="7.5" oninput="updateTripPreview()" class="w-full bg-slate-950 border border-slate-700 focus:border-sparkBlue focus:outline-none rounded-xl px-3 py-3 text-base font-black text-white placeholder-slate-600" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase text-slate-400 mb-1">Minutes</label>
+          <input type="number" step="1" inputmode="numeric" id="modal-minutes" placeholder="26" oninput="updateTripPreview()" class="w-full bg-slate-950 border border-slate-700 focus:border-sparkBlue focus:outline-none rounded-xl px-3 py-3 text-base font-black text-white placeholder-slate-600" />
+        </div>
+      </div>
+
+      <!-- Surge Toggle -->
+      <label class="flex items-center justify-between p-3 rounded-xl bg-slate-950/90 border border-slate-800 cursor-pointer mb-3.5">
+        <div class="flex items-center gap-2.5">
+          <span class="text-base">🦸</span>
+          <div>
+            <div class="text-xs font-extrabold text-white">High-Base Surge / No-Tip Savior</div>
+            <div class="text-[11px] text-slate-400">Surged base pay order (+25 XP)</div>
+          </div>
+        </div>
+        <input type="checkbox" id="modal-surge" onchange="updateTripPreview()" class="w-5 h-5 rounded accent-sparkBlue cursor-pointer" />
+      </label>
+
+      <!-- Live Efficiency & Rewards Calculation Preview -->
+      <div class="bg-slate-950 rounded-2xl p-3.5 border border-slate-800 mb-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-400">Efficiency Rank</span>
+          <div class="flex items-center gap-2">
+            <span id="preview-dm-val" class="text-xs font-extrabold text-slate-300">$0.00 / mi</span>
+            <span id="preview-rank-badge" class="text-xs font-black px-2 py-0.5 rounded bg-slate-800 text-slate-400">—</span>
+          </div>
+        </div>
+
+        <!-- Active Upgrade & Bonus Chips -->
+        <div id="preview-bonus-chips" class="flex flex-wrap gap-1.5 mb-3 min-h-[22px]">
+          <span class="text-[11px] text-slate-500 italic">Enter trip stats to preview bonuses...</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-800/90">
+          <div>
+            <div class="text-[10px] font-bold uppercase text-slate-400">XP Earned</div>
+            <div id="preview-xp-earned" class="text-xl font-black text-blue-400">+100 XP</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Karma Coins Earned</div>
+            <div id="preview-coins-earned" class="text-xl font-black text-sparkYellow">+0.00 🪙 KC</div>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" onclick="submitLoggedTrip()" class="w-full py-4 rounded-xl bg-gradient-to-r from-sparkBlue to-blue-600 hover:from-blue-500 hover:to-blue-600 text-white font-black text-base tracking-wide shadow-lg shadow-blue-950/60 active:scale-[0.98] transition">
+        COMPLETE TRIP & CLAIM REWARDS ⚡
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- SETTINGS & DATA BACKUP MODAL                              -->
+  <!-- ========================================================= -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="themed-card border border-slate-700 rounded-2xl w-full max-w-[440px] p-5 shadow-2xl animate-pop">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-black text-white">Settings & Save Backup</h3>
+        <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 mb-4">
+        <div class="text-xs font-black text-emerald-400 mb-0.5">✅ Auto-Save Active (localStorage)</div>
+        <p class="text-[11px] text-slate-300 leading-relaxed">
+          Your XP, Karma Coins (KC), upgrades, and trip logs automatically save on this device. Export a JSON backup anytime to move devices safely.
+        </p>
+      </div>
+
+      <div class="space-y-2.5 mb-4">
+        <button onclick="exportBackupJSON()" class="w-full py-3 px-4 rounded-xl bg-sparkBlue hover:bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center gap-2 active:scale-98 transition">
+          <span>⬇️ Export JSON Save File</span>
+        </button>
+
+        <button onclick="copyBackupJSON()" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-extrabold text-xs flex items-center justify-center gap-2 active:scale-98 transition">
+          <span>📋 Copy Save JSON to Clipboard</span>
+        </button>
+
+        <div class="pt-2 border-t border-slate-800">
+          <label class="block text-xs font-extrabold text-slate-300 mb-1.5">Import JSON Backup</label>
+          <input type="file" accept=".json" onchange="importBackupFile(event)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-white hover:file:bg-slate-700 mb-2" />
+          <div class="flex gap-2">
+            <input type="text" id="import-json-text" placeholder="Or paste JSON save string here..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none" />
+            <button onclick="importBackupText()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">Import</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-800 flex items-center justify-between">
+        <span class="text-xs text-slate-500">Danger Zone</span>
+        <button id="wipe-save-btn" onclick="handleWipeSave()" class="text-xs font-extrabold text-rose-400 hover:text-rose-300 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/25">
+          Reset Save Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- WEEKLY BOSS GOAL MODAL                                    -->
+  <!-- ========================================================= -->
+  <div id="boss-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="themed-card border border-slate-700 rounded-2xl w-full max-w-[380px] p-5 shadow-2xl animate-pop">
+      <h3 class="text-base font-black text-white mb-1">Set Weekly Boss HP Goal</h3>
+      <p class="text-xs text-slate-400 mb-3">Set your weekly dollar earnings target. Every $1 earned deals $1 damage to the boss!</p>
+      <div class="relative mb-4">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-emerald-400">$</span>
+        <input type="number" id="boss-goal-input" min="50" step="25" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-8 pr-3 py-3 text-base font-black text-white focus:outline-none focus:border-sparkBlue" />
+      </div>
+      <div class="flex gap-2">
+        <button onclick="closeBossModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Cancel</button>
+        <button onclick="saveWeeklyBossGoal()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-black text-xs">Update Boss HP</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, CATALOGS & INITIAL STATE
+    // =========================================================================
+    const STORAGE_KEY = 'spark_quest_save_v3_kc';
+    const XP_PER_LEVEL = 1000;
+    const KC_PER_DOLLAR = 1; // 1:1 real USD to Karma Coins ($1.28 = 1.28 KC)
+
+    // Floating-point safe rounding to 2 decimal places (avoids 1.2800000000000002)
+    function roundKC(val) {
+      return Math.round((Number(val) + Number.EPSILON) * 100) / 100;
+    }
+
+    function formatKC(val) {
+      return roundKC(val).toFixed(2);
+    }
+
+    // Upgrade Catalog (Rebalanced to 1:1 USD / Karma Coin values)
+    const UPGRADE_CATALOG = [
+      {
+        id: 'turbo_route',
+        category: 'logistics',
+        icon: '🚀',
+        name: 'Turbo Route Optimizer',
+        desc: '+10% total XP earned on every completed trip per tier.',
+        maxLevel: 5,
+        baseCost: 15.00,
+        costScale: 1.5
+      },
+      {
+        id: 'thermal_bag',
+        category: 'logistics',
+        icon: '🧊',
+        name: 'Insulated Thermal Bag',
+        desc: '+15% bonus Karma Coins on Curbside deliveries per tier.',
+        maxLevel: 4,
+        baseCost: 12.00,
+        costScale: 1.5
+      },
+      {
+        id: 'express_scanner',
+        category: 'logistics',
+        icon: '📱',
+        name: 'Express Cart Scanner',
+        desc: '+20% bonus XP on Shop & Deliver orders per tier.',
+        maxLevel: 4,
+        baseCost: 14.00,
+        costScale: 1.5
+      },
+      {
+        id: 'fuel_tuning',
+        category: 'logistics',
+        icon: '⛽',
+        name: 'Fuel-Efficient Tuning',
+        desc: 'Lowers Sniper Shot $/mile requirement by $0.15/mi per tier (Base: $2.00/mi).',
+        maxLevel: 3,
+        baseCost: 20.00,
+        costScale: 1.5
+      },
+      {
+        id: 'double_dip_radar',
+        category: 'logistics',
+        icon: '📡',
+        name: 'Double-Dip Radar',
+        desc: '+25% bonus Karma Coins when logging a trip within 45 mins of your last trip.',
+        maxLevel: 1,
+        baseCost: 25.00,
+        costScale: 1
+      },
+      {
+        id: 'streak_shield',
+        category: 'logistics',
+        icon: '🛡️',
+        name: 'Streak Shield Charge',
+        desc: 'Automatically consumes 1 shield if you miss a day so your daily streak survives.',
+        maxLevel: 3,
+        baseCost: 8.00,
+        costScale: 1,
+        isConsumableStock: true
+      },
+      {
+        id: 'theme_cyber',
+        category: 'cosmetic',
+        icon: '🔮',
+        name: 'Neon Cyber UI Theme',
+        desc: 'Unlocks sleek electric purple & cyan night-shift dashboard styling.',
+        maxLevel: 1,
+        baseCost: 20.00,
+        costScale: 1,
+        themeKey: 'theme-cyber'
+      },
+      {
+        id: 'theme_mogul',
+        category: 'cosmetic',
+        icon: '👑',
+        name: 'Gold Mogul UI Theme & Title',
+        desc: 'Unlocks luxury black-and-gold theme + "Logistics Mogul" custom badge.',
+        maxLevel: 1,
+        baseCost: 40.00,
+        costScale: 1,
+        themeKey: 'theme-mogul'
+      }
+    ];
+
+    const DEFAULT_BOUNTIES = [
+      { id: 'b1', title: 'Early Bird: Complete 1st order before 9:30 AM', xp: 100, coins: 1.50, claimed: false },
+      { id: 'b2', title: 'Efficiency Sniper: Complete an S-Rank ($2.00+/mi) run', xp: 150, coins: 2.00, claimed: false },
+      { id: 'b3', title: 'Hat Trick: Complete 3 orders in today’s shift', xp: 200, coins: 3.00, claimed: false }
+    ];
+
+    const DEFAULT_LOOT_REWARDS = [
+      { id: 'l1', title: 'Guilt-Free Iced Coffee or Energy Drink Run', cost: 5.00 },
+      { id: 'l2', title: 'Post-Shift Takeout / Lunch Treat', cost: 15.00 },
+      { id: 'l3', title: 'Hobby Gear / New Roll of Filament or Cards', cost: 30.00 },
+      { id: 'l4', title: 'Golf Simulator Session / Weekend Splurge', cost: 50.00 }
+    ];
+
+    let appState = {
+      totalXP: 0,
+      coins: 0.00,
+      lifetimeCoins: 0.00,
+      streak: 0,
+      lastActiveDate: null,
+      lastTripTimestamp: null,
+      bountyDate: getTodayStr(),
+      weekKey: getWeekKey(),
+      weeklyBossGoal: 500,
+      weeklyBossSlain: false,
+      activeTheme: 'default',
+      upgrades: {
+        turbo_route: 0,
+        thermal_bag: 0,
+        express_scanner: 0,
+        fuel_tuning: 0,
+        double_dip_radar: 0,
+        streak_shield: 0,
+        theme_cyber: 0,
+        theme_mogul: 0
+      },
+      bounties: JSON.parse(JSON.stringify(DEFAULT_BOUNTIES)),
+      lootRewards: JSON.parse(JSON.stringify(DEFAULT_LOOT_REWARDS)),
+      redemptions: [],
+      trips: []
+    };
+
+    let modalState = {
+      type: 'curbside',
+      stops: 1
+    };
+
+    let currentUpgradeFilter = 'all';
+
+    // =========================================================================
+    // 2. DATE & PERSISTENCE HELPERS
+    // =========================================================================
+    function getTodayStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getWeekKey() {
+      const now = new Date();
+      const day = now.getDay(); // 0 = Sun
+      const diff = now.getDate() - day + (day === 0 ? -6 : 1); // Monday start
+      const monday = new Date(now.setDate(diff));
+      return `${monday.getFullYear()}-W${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = {
+            ...appState,
+            ...parsed,
+            coins: roundKC(parsed.coins || 0),
+            lifetimeCoins: roundKC(parsed.lifetimeCoins || 0),
+            upgrades: { ...appState.upgrades, ...(parsed.upgrades || {}) }
+          };
+        }
+      } catch (e) {
+        console.error('Failed to load localStorage:', e);
+      }
+
+      // Daily Bounty Auto-Reset
+      const today = getTodayStr();
+      if (appState.bountyDate !== today) {
+        appState.bountyDate = today;
+        appState.bounties = appState.bounties.map(b => ({ ...b, claimed: false }));
+      }
+
+      // Weekly Boss Auto-Reset on new Monday
+      const currentWeek = getWeekKey();
+      if (appState.weekKey !== currentWeek) {
+        appState.weekKey = currentWeek;
+        appState.weeklyBossSlain = false;
+      }
+
+      // Streak Verification with Streak Shield Protection
+      const yesterday = getTodayStr(-1);
+      if (appState.lastActiveDate && appState.lastActiveDate !== today && appState.lastActiveDate !== yesterday) {
+        if (appState.streak > 0 && appState.upgrades.streak_shield > 0) {
+          appState.upgrades.streak_shield -= 1;
+          appState.lastActiveDate = yesterday; // Bridge gap
+          setTimeout(() => showToast('🛡️ Streak Shield protected your daily streak!', 'levelup'), 500);
+        } else {
+          appState.streak = 0;
+        }
+      }
+
+      applyThemeClass(appState.activeTheme);
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        showToast('Warning: Browser storage full or blocked.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 3. SOUND EFFECTS & CONFETTI CELEBRATION
+    // =========================================================================
+    function playSound(kind = 'coin') {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const now = ctx.currentTime;
+
+        if (kind === 'levelup') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.09);
+          osc.frequency.setValueAtTime(783.99, now + 0.18);
+          osc.frequency.setValueAtTime(1046.50, now + 0.27);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          osc.start(now);
+          osc.stop(now + 0.65);
+        } else if (kind === 'upgrade') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(330, now);
+          osc.frequency.setValueAtTime(493.88, now + 0.08);
+          osc.frequency.setValueAtTime(659.25, now + 0.16);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(990, now + 0.07);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      } catch (e) {}
+    }
+
+    function launchConfetti() {
+      const container = document.getElementById('confetti-container');
+      const colors = ['#FFC220', '#0071DC', '#10B981', '#A855F7', '#F43F5E'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDelay = (Math.random() * 0.35) + 's';
+        piece.style.width = (6 + Math.random() * 6) + 'px';
+        piece.style.height = (6 + Math.random() * 6) + 'px';
+        container.appendChild(piece);
+        setTimeout(() => piece.remove(), 2800);
+      }
+    }
+
+    // =========================================================================
+    // 4. PROGRESSION, RANKS & DUAL CURRENCY ENGINE
+    // =========================================================================
+    function getLevelDetails(xp) {
+      const level = Math.floor(xp / XP_PER_LEVEL) + 1;
+      const currentXP = xp % XP_PER_LEVEL;
+      const toNext = XP_PER_LEVEL - currentXP;
+      const pct = Math.min(100, Math.round((currentXP / XP_PER_LEVEL) * 100));
+
+      let rank = 'Rookie Runner';
+      if (appState.upgrades.theme_mogul > 0 && appState.activeTheme === 'theme-mogul') {
+        rank = 'Logistics Mogul';
+      } else if (level >= 15) {
+        rank = 'Spark Legend';
+      } else if (level >= 10) {
+        rank = 'Logistics Mogul';
+      } else if (level >= 6) {
+        rank = 'Efficiency Sniper';
+      } else if (level >= 3) {
+        rank = 'Curbside Captain';
+      }
+
+      return { level, currentXP, toNext, pct, rank };
+    }
+
+    function grantRewards(xpGain, coinGain, reason) {
+      const prevLvl = getLevelDetails(appState.totalXP).level;
+      const cleanCoins = roundKC(coinGain);
+      appState.totalXP = Math.max(0, appState.totalXP + xpGain);
+      appState.coins = Math.max(0, roundKC(appState.coins + cleanCoins));
+      if (cleanCoins > 0) {
+        appState.lifetimeCoins = roundKC(appState.lifetimeCoins + cleanCoins);
+      }
+      const nextLvl = getLevelDetails(appState.totalXP).level;
+
+      // Update Daily Streak if earning positive rewards
+      if (xpGain > 0 || cleanCoins > 0) {
+        const today = getTodayStr();
+        const yesterday = getTodayStr(-1);
+        if (appState.lastActiveDate !== today) {
+          appState.streak = appState.lastActiveDate === yesterday ? appState.streak + 1 : 1;
+          appState.lastActiveDate = today;
+        }
+      }
+
+      saveState();
+      renderAll();
+
+      if (nextLvl > prevLvl) {
+        playSound('levelup');
+        launchConfetti();
+        showToast(`🎉 LEVEL UP! Reached Level ${nextLvl}!`, 'levelup');
+      } else {
+        playSound('coin');
+        showToast(`+${xpGain} XP & +${formatKC(cleanCoins)} 🪙 KC — ${reason}`, 'xp');
+      }
+    }
+
+    // =========================================================================
+    // 5. TRIP LOGGER & LIVE UPGRADE MULTIPLIER CALCULATOR
+    // =========================================================================
+    function openTripModal() {
+      document.getElementById('trip-modal').classList.remove('hidden');
+      updateTripPreview();
+    }
+
+    function closeTripModal() {
+      document.getElementById('trip-modal').classList.add('hidden');
+    }
+
+    function selectTripType(type) {
+      modalState.type = type;
+      document.querySelectorAll('.trip-type-card').forEach(el => {
+        el.classList.remove('border-sparkBlue', 'bg-sparkBlue/15');
+        el.classList.add('border-slate-800', 'bg-slate-900/80');
+      });
+      const selected = document.getElementById(`modal-type-${type}`);
+      selected.classList.remove('border-slate-800', 'bg-slate-900/80');
+      selected.classList.add('border-sparkBlue', 'bg-sparkBlue/15');
+
+      document.getElementById('modal-stops-hint').textContent =
+        type === 'curbside' ? '+25 XP per extra curbside stop' : 'Tracked for trip telemetry';
+      updateTripPreview();
+    }
+
+    function adjustModalStops(delta) {
+      modalState.stops = Math.max(1, Math.min(25, modalState.stops + delta));
+      document.getElementById('modal-stops-val').textContent = modalState.stops;
+      updateTripPreview();
+    }
+
+    function isDoubleDipActive() {
+      if (appState.upgrades.double_dip_radar <= 0 || !appState.lastTripTimestamp) return false;
+      const minsSinceLast = (Date.now() - appState.lastTripTimestamp) / 60000;
+      return minsSinceLast <= 45;
+    }
+
+    function computeTripRewards() {
+      const baseXPMap = { curbside: 100, shop: 150, gmd: 200 };
+      let xp = baseXPMap[modalState.type] || 100;
+      const chips = [];
+
+      // Extra curbside stops
+      if (modalState.type === 'curbside' && modalState.stops > 1) {
+        const stopBonus = (modalState.stops - 1) * 25;
+        xp += stopBonus;
+        chips.push(`Multi-Stop +${stopBonus} XP`);
+      }
+
+      const payout = parseFloat(document.getElementById('modal-payout').value) || 0;
+      const miles = parseFloat(document.getElementById('modal-miles').value) || 0;
+      const minutes = parseInt(document.getElementById('modal-minutes').value, 10) || 0;
+      const isSurge = document.getElementById('modal-surge').checked;
+
+      // Efficiency $/mile calculation + Fuel Tuning Upgrade
+      const fuelTier = appState.upgrades.fuel_tuning || 0;
+      const sniperThreshold = Math.max(1.25, 2.0 - fuelTier * 0.15);
+      const dollarPerMile = payout > 0 && miles > 0 ? payout / miles : 0;
+
+      if (dollarPerMile >= sniperThreshold && payout > 0 && miles > 0) {
+        xp += 50;
+        chips.push(`🎯 Sniper ($${sniperThreshold.toFixed(2)}+/mi) +50 XP`);
+      }
+
+      if (minutes > 0 && minutes <= 30) {
+        xp += 30;
+        chips.push('⚡ Fast <30m +30 XP');
+      }
+
+      if (isSurge) {
+        xp += 25;
+        chips.push('🦸 Surge +25 XP');
+      }
+
+      // Express Cart Scanner Upgrade (Shop & Deliver XP boost)
+      const scannerTier = appState.upgrades.express_scanner || 0;
+      if (modalState.type === 'shop' && scannerTier > 0) {
+        const pct = scannerTier * 20;
+        const bonus = Math.round(xp * (pct / 100));
+        xp += bonus;
+        chips.push(`📱 Scanner +${pct}% XP`);
+      }
+
+      // Turbo Route Optimizer Upgrade (Global XP boost)
+      const turboTier = appState.upgrades.turbo_route || 0;
+      if (turboTier > 0) {
+        const pct = turboTier * 10;
+        const bonus = Math.round(xp * (pct / 100));
+        xp += bonus;
+        chips.push(`🚀 Turbo +${pct}% XP`);
+      }
+
+      // Karma Coins Calculation (1:1 with Real USD: $1.28 = 1.28 KC)
+      const baseCoins = roundKC(payout * KC_PER_DOLLAR);
+      let totalCoins = baseCoins;
+
+      // Insulated Thermal Bag Upgrade (Curbside KC boost)
+      const thermalTier = appState.upgrades.thermal_bag || 0;
+      if (modalState.type === 'curbside' && thermalTier > 0 && baseCoins > 0) {
+        const pct = thermalTier * 15;
+        const coinBonus = roundKC(baseCoins * (pct / 100));
+        totalCoins = roundKC(totalCoins + coinBonus);
+        chips.push(`🧊 Thermal +${pct}% KC`);
+      }
+
+      // Double-Dip Radar Upgrade (+25% KC if within 45 mins)
+      if (isDoubleDipActive() && baseCoins > 0) {
+        const comboBonus = roundKC(baseCoins * 0.25);
+        totalCoins = roundKC(totalCoins + comboBonus);
+        chips.push('📡 Double-Dip +25% KC');
+      }
+
+      // Efficiency Rank Grade
+      let rankGrade = '—';
+      let rankColor = 'bg-slate-800 text-slate-400';
+      if (dollarPerMile > 0) {
+        if (dollarPerMile >= sniperThreshold) {
+          rankGrade = 'S-RANK';
+          rankColor = 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+        } else if (dollarPerMile >= 1.5) {
+          rankGrade = 'A-RANK';
+          rankColor = 'bg-blue-500/20 text-blue-300 border border-blue-500/40';
+        } else if (dollarPerMile >= 1.0) {
+          rankGrade = 'B-RANK';
+          rankColor = 'bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        } else {
+          rankGrade = 'C-RANK';
+          rankColor = 'bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        }
+      }
+
+      return { xp, totalCoins, payout, miles, minutes, dollarPerMile, rankGrade, rankColor, chips };
+    }
+
+    function updateTripPreview() {
+      const res = computeTripRewards();
+      document.getElementById('preview-dm-val').textContent = `$${res.dollarPerMile.toFixed(2)} / mi`;
+
+      const badge = document.getElementById('preview-rank-badge');
+      badge.textContent = res.rankGrade;
+      badge.className = `text-xs font-black px-2 py-0.5 rounded ${res.rankColor}`;
+
+      const chipsEl = document.getElementById('preview-bonus-chips');
+      if (res.chips.length === 0) {
+        chipsEl.innerHTML = `<span class="text-[11px] text-slate-500 italic">Standard base payout & XP</span>`;
+      } else {
+        chipsEl.innerHTML = res.chips
+          .map(c => `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-sparkYellow/15 text-sparkYellow border border-sparkYellow/30">${c}</span>`)
+          .join('');
+      }
+
+      document.getElementById('preview-xp-earned').textContent = `+${res.xp} XP`;
+      document.getElementById('preview-coins-earned').textContent = `+${formatKC(res.totalCoins)} 🪙 KC`;
+    }
+
+    function submitLoggedTrip() {
+      const res = computeTripRewards();
+      if (res.payout <= 0) {
+        showToast('Enter your real-life payout ($) first!', 'error');
+        document.getElementById('modal-payout').focus();
+        return;
+      }
+
+      const typeNames = { curbside: 'Curbside', shop: 'Shop & Deliver', gmd: 'GMD Batch' };
+      const tripRecord = {
+        id: Date.now(),
+        date: getTodayStr(),
+        weekKey: getWeekKey(),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        type: modalState.type,
+        typeName: typeNames[modalState.type],
+        stops: modalState.stops,
+        payout: roundKC(res.payout),
+        miles: res.miles,
+        minutes: res.minutes,
+        rankGrade: res.rankGrade,
+        xp: res.xp,
+        coins: roundKC(res.totalCoins)
+      };
+
+      appState.trips.unshift(tripRecord);
+      appState.lastTripTimestamp = Date.now();
+
+      // Check Weekly Boss Slay
+      let bossBonusXP = 0;
+      let bossBonusCoins = 0;
+      const weeklyCash = getWeeklyEarnings();
+      if (!appState.weeklyBossSlain && weeklyCash >= appState.weeklyBossGoal) {
+        appState.weeklyBossSlain = true;
+        bossBonusXP = 500;
+        bossBonusCoins = 10.00;
+        setTimeout(() => {
+          launchConfetti();
+          showToast('👹 WEEKLY BOSS SLAIN! +500 XP & +10.00 🪙 KC Bonus!', 'levelup');
+        }, 700);
+      }
+
+      // Reset form inputs
+      document.getElementById('modal-payout').value = '';
+      document.getElementById('modal-miles').value = '';
+      document.getElementById('modal-minutes').value = '';
+      document.getElementById('modal-surge').checked = false;
+      modalState.stops = 1;
+      document.getElementById('modal-stops-val').textContent = '1';
+
+      closeTripModal();
+      grantRewards(res.xp + bossBonusXP, roundKC(res.totalCoins + bossBonusCoins), `${tripRecord.typeName} Logged`);
+    }
+
+    function deleteTripLog(id) {
+      const idx = appState.trips.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      const removed = appState.trips[idx];
+      appState.trips.splice(idx, 1);
+      appState.totalXP = Math.max(0, appState.totalXP - removed.xp);
+      appState.coins = Math.max(0, roundKC(appState.coins - removed.coins));
+      saveState();
+      renderAll();
+      showToast(`Deleted trip (-${removed.xp} XP, -${formatKC(removed.coins)} 🪙 KC)`, 'info');
+    }
+
+    // =========================================================================
+    // 6. DAILY BOUNTIES & WEEKLY BOSS
+    // =========================================================================
+    function toggleDailyBounty(id) {
+      const b = appState.bounties.find(item => item.id === id);
+      if (!b) return;
+      if (!b.claimed) {
+        b.claimed = true;
+        grantRewards(b.xp, b.coins, 'Daily Bounty Claimed');
+      } else {
+        b.claimed = false;
+        appState.totalXP = Math.max(0, appState.totalXP - b.xp);
+        appState.coins = Math.max(0, roundKC(appState.coins - b.coins));
+        saveState();
+        renderAll();
+        showToast('Bounty unchecked', 'info');
+      }
+    }
+
+    function getWeeklyEarnings() {
+      const wk = getWeekKey();
+      return appState.trips
+        .filter(t => (t.weekKey || getWeekKey()) === wk)
+        .reduce((sum, t) => sum + t.payout, 0);
+    }
+
+    function editWeeklyBossGoal() {
+      document.getElementById('boss-goal-input').value = appState.weeklyBossGoal;
+      document.getElementById('boss-modal').classList.remove('hidden');
+    }
+
+    function closeBossModal() {
+      document.getElementById('boss-modal').classList.add('hidden');
+    }
+
+    function saveWeeklyBossGoal() {
+      const val = parseFloat(document.getElementById('boss-goal-input').value);
+      if (!val || val < 50) {
+        showToast('Enter a weekly target of at least $50.', 'error');
+        return;
+      }
+      appState.weeklyBossGoal = val;
+      if (getWeeklyEarnings() < val) {
+        appState.weeklyBossSlain = false;
+      }
+      saveState();
+      renderAll();
+      closeBossModal();
+      showToast(`Weekly Boss HP updated to $${val}`, 'xp');
+    }
+
+    // =========================================================================
+    // 7. UPGRADE SHOP / GARAGE & THEMES
+    // =========================================================================
+    function getUpgradeCost(upg, currentTier) {
+      return roundKC(upg.baseCost * Math.pow(upg.costScale, currentTier));
+    }
+
+    function filterUpgrades(cat) {
+      currentUpgradeFilter = cat;
+      document.querySelectorAll('.upg-filter-btn').forEach(btn => {
+        btn.classList.remove('bg-sparkBlue', 'text-white', 'font-extrabold');
+        btn.classList.add('text-slate-400', 'font-bold');
+      });
+      const active = document.getElementById(`upg-filter-${cat}`);
+      active.classList.remove('text-slate-400', 'font-bold');
+      active.classList.add('bg-sparkBlue', 'text-white', 'font-extrabold');
+      renderUpgrades();
+    }
+
+    function buyUpgrade(upgId) {
+      const upg = UPGRADE_CATALOG.find(u => u.id === upgId);
+      if (!upg) return;
+      const tier = appState.upgrades[upgId] || 0;
+
+      // If cosmetic theme is already owned, equip/toggle it
+      if (upg.themeKey && tier >= 1) {
+        const nextTheme = appState.activeTheme === upg.themeKey ? 'default' : upg.themeKey;
+        appState.activeTheme = nextTheme;
+        applyThemeClass(nextTheme);
+        saveState();
+        renderAll();
+        showToast(`Theme switched to ${nextTheme === 'default' ? 'Classic Spark' : upg.name}!`, 'xp');
+        return;
+      }
+
+      if (tier >= upg.maxLevel) return;
+      const cost = getUpgradeCost(upg, tier);
+      if (appState.coins < cost) {
+        showToast(`Need ${formatKC(cost)} 🪙 KC to unlock!`, 'error');
+        return;
+      }
+
+      appState.coins = roundKC(appState.coins - cost);
+      appState.upgrades[upgId] = tier + 1;
+
+      if (upg.themeKey) {
+        appState.activeTheme = upg.themeKey;
+        applyThemeClass(upg.themeKey);
+      }
+
+      saveState();
+      renderAll();
+      playSound('upgrade');
+      launchConfetti();
+      showToast(`🛠️ Upgraded: ${upg.name}!`, 'levelup');
+    }
+
+    function applyThemeClass(themeName) {
+      document.body.classList.remove('theme-cyber', 'theme-mogul');
+      if (themeName === 'theme-cyber' || themeName === 'theme-mogul') {
+        document.body.classList.add(themeName);
+      }
+    }
+
+    // =========================================================================
+    // 8. REAL-LIFE LOOT VAULT & REDEMPTIONS
+    // =========================================================================
+    function redeemLootReward(id) {
+      const reward = appState.lootRewards.find(r => r.id === id);
+      if (!reward) return;
+
+      if (appState.coins < reward.cost) {
+        showToast(`Need ${formatKC(reward.cost - appState.coins)} more 🪙 KC!`, 'error');
+        return;
+      }
+
+      appState.coins = roundKC(appState.coins - reward.cost);
+      appState.redemptions.unshift({
+        id: Date.now(),
+        title: reward.title,
+        cost: roundKC(reward.cost),
+        date: getTodayStr()
+      });
+
+      saveState();
+      renderAll();
+      playSound('levelup');
+      launchConfetti();
+      showToast(`🎁 Redeemed: ${reward.title}! Enjoy it!`, 'levelup');
+    }
+
+    function addCustomLootReward() {
+      const titleEl = document.getElementById('new-reward-title');
+      const costEl = document.getElementById('new-reward-cost');
+      const title = titleEl.value.trim();
+      const cost = roundKC(parseFloat(costEl.value));
+
+      if (!title || !cost || cost < 0.50) {
+        showToast('Enter a reward name and KC cost (min 0.50 KC).', 'error');
+        return;
+      }
+
+      appState.lootRewards.push({
+        id: 'loot_' + Date.now(),
+        title,
+        cost
+      });
+      appState.lootRewards.sort((a, b) => a.cost - b.cost);
+
+      titleEl.value = '';
+      costEl.value = '';
+      saveState();
+      renderLootVault();
+      showToast('Added reward to your Loot Vault!', 'xp');
+    }
+
+    function deleteLootReward(id) {
+      appState.lootRewards = appState.lootRewards.filter(r => r.id !== id);
+      saveState();
+      renderLootVault();
+    }
+
+    // =========================================================================
+    // 9. UI RENDERING PIPELINE
+    // =========================================================================
+    function renderAll() {
+      const lvl = getLevelDetails(appState.totalXP);
+
+      // Header Badges
+      document.getElementById('active-title-badge').textContent = lvl.rank;
+      document.getElementById('header-coins').textContent = `${formatKC(appState.coins)} KC`;
+      document.getElementById('header-streak').textContent = `${appState.streak}d`;
+      const shieldIcon = document.getElementById('header-shield-icon');
+      if (appState.upgrades.streak_shield > 0) {
+        shieldIcon.classList.remove('hidden');
+        shieldIcon.textContent = `🛡️${appState.upgrades.streak_shield}`;
+      } else {
+        shieldIcon.classList.add('hidden');
+      }
+
+      // Dashboard Hero
+      document.getElementById('driver-rank-pill').textContent = lvl.rank;
+      document.getElementById('dash-level').textContent = lvl.level;
+      document.getElementById('dash-total-xp').textContent = `${appState.totalXP.toLocaleString()} Total XP`;
+      document.getElementById('dash-coins').textContent = `${formatKC(appState.coins)} KC`;
+      document.getElementById('dash-xp-bar').style.width = `${lvl.pct}%`;
+      document.getElementById('dash-xp-fraction').textContent = `${lvl.currentXP.toLocaleString()} / ${XP_PER_LEVEL.toLocaleString()} XP`;
+      document.getElementById('dash-xp-next').textContent = `${lvl.toNext.toLocaleString()} XP to Level ${lvl.level + 1}`;
+
+      const comboPill = document.getElementById('combo-status-pill');
+      if (isDoubleDipActive()) comboPill.classList.remove('hidden');
+      else comboPill.classList.add('hidden');
+
+      // Today's Telemetry
+      const today = getTodayStr();
+      const todayTrips = appState.trips.filter(t => t.date === today);
+      const todayCash = todayTrips.reduce((s, t) => s + t.payout, 0);
+      const todayMiles = todayTrips.reduce((s, t) => s + t.miles, 0);
+      const todayDM = todayMiles > 0 ? todayCash / todayMiles : 0;
+
+      document.getElementById('stat-today-cash').textContent = `$${todayCash.toFixed(2)}`;
+      document.getElementById('stat-today-miles').textContent = todayMiles.toFixed(1);
+      document.getElementById('stat-today-dm').textContent = `$${todayDM.toFixed(2)}`;
+      document.getElementById('stat-today-trips').textContent = todayTrips.length;
+
+      // Weekly Boss Bar
+      const weeklyCash = getWeeklyEarnings();
+      const goal = appState.weeklyBossGoal;
+      const remainingHP = Math.max(0, goal - weeklyCash);
+      const hpPct = Math.max(0, Math.min(100, Math.round((remainingHP / goal) * 100)));
+
+      document.getElementById('boss-goal-display').textContent = goal;
+      document.getElementById('boss-hp-bar').style.width = `${hpPct}%`;
+      if (remainingHP <= 0) {
+        document.getElementById('boss-hp-text').textContent = `DEFEATED! ($${weeklyCash.toFixed(2)} earned)`;
+        document.getElementById('boss-reward-status').textContent = '✅ Slay Bonus Claimed!';
+      } else {
+        document.getElementById('boss-hp-text').textContent = `HP: $${remainingHP.toFixed(2)} / $${goal.toFixed(2)}`;
+        document.getElementById('boss-reward-status').textContent = 'Slay Bonus: +500 XP & +10.00 🪙 KC';
+      }
+
+      // Check if any upgrade is affordable for nav dot
+      const canAffordAny = UPGRADE_CATALOG.some(u => {
+        const t = appState.upgrades[u.id] || 0;
+        if (t >= u.maxLevel) return false;
+        return appState.coins >= getUpgradeCost(u, t);
+      });
+      const navDot = document.getElementById('nav-upgrade-dot');
+      if (canAffordAny) navDot.classList.remove('hidden');
+      else navDot.classList.add('hidden');
+
+      renderDailyBounties();
+      renderUpgrades();
+      renderLootVault();
+      renderHistoryStats();
+    }
+
+    function renderDailyBounties() {
+      const container = document.getElementById('daily-bounties-list');
+      container.innerHTML = appState.bounties.map(b => `
+        <div onclick="toggleDailyBounty('${b.id}')" class="p-3 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2.5 active:scale-[0.99] ${
+          b.claimed
+            ? 'bg-emerald-950/30 border-emerald-500/40 opacity-75'
+            : 'bg-slate-950/70 border-slate-800 hover:border-slate-700'
+        }">
+          <div class="flex items-center gap-2.5">
+            <div class="w-5 h-5 shrink-0 rounded-md flex items-center justify-center border-2 text-xs font-black ${
+              b.claimed ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-slate-600 text-transparent'
+            }">✓</div>
+            <span class="text-xs font-bold leading-snug ${b.claimed ? 'line-through text-slate-400' : 'text-slate-100'}">${escapeHTML(b.title)}</span>
+          </div>
+          <div class="shrink-0 text-right">
+            <div class="text-[11px] font-black text-blue-400">+${b.xp} XP</div>
+            <div class="text-[11px] font-black text-sparkYellow">+${formatKC(b.coins)} 🪙 KC</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderUpgrades() {
+      document.getElementById('shop-coins-display').textContent = `${formatKC(appState.coins)} KC`;
+      const container = document.getElementById('upgrades-list');
+
+      const items = UPGRADE_CATALOG.filter(u => currentUpgradeFilter === 'all' || u.category === currentUpgradeFilter);
+
+      container.innerHTML = items.map(u => {
+        const tier = appState.upgrades[u.id] || 0;
+        const isMaxed = tier >= u.maxLevel;
+        const cost = getUpgradeCost(u, tier);
+        const canAfford = appState.coins >= cost;
+        const isThemeOwned = Boolean(u.themeKey && tier >= 1);
+        const isThemeEquipped = Boolean(u.themeKey && appState.activeTheme === u.themeKey);
+
+        let btnLabel = `Buy • 🪙 ${formatKC(cost)} KC`;
+        let btnStyle = canAfford
+          ? 'bg-gradient-to-r from-amber-400 to-sparkYellow text-slate-950 font-black shadow active:scale-95'
+          : 'bg-slate-800 text-slate-500 font-bold cursor-not-allowed';
+
+        if (isThemeOwned) {
+          btnLabel = isThemeEquipped ? '✓ Equipped' : 'Equip Theme';
+          btnStyle = isThemeEquipped
+            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-black'
+            : 'bg-sparkBlue text-white font-extrabold active:scale-95';
+        } else if (isMaxed) {
+          btnLabel = u.isConsumableStock ? 'Stock Full (3/3)' : 'MAXED OUT';
+          btnStyle = 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-black cursor-default';
+        }
+
+        const tierLabel = u.isConsumableStock
+          ? `Charges: ${tier} / ${u.maxLevel}`
+          : u.themeKey
+            ? (tier >= 1 ? 'Unlocked' : 'Locked')
+            : `Tier ${tier} / ${u.maxLevel}`;
+
+        return `
+          <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-11 h-11 shrink-0 rounded-xl bg-slate-900 border border-slate-700/80 flex items-center justify-center text-2xl">
+                  ${u.icon}
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h4 class="text-sm font-black text-white">${u.name}</h4>
+                  </div>
+                  <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-blue-400 mb-1">${tierLabel}</span>
+                  <p class="text-xs text-slate-400 leading-relaxed">${u.desc}</p>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex justify-end">
+              <button onclick="buyUpgrade('${u.id}')" class="px-4 py-2 rounded-xl text-xs transition ${btnStyle}">
+                ${btnLabel}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLootVault() {
+      document.getElementById('loot-coins-display').textContent = `${formatKC(appState.coins)} KC`;
+      const listEl = document.getElementById('loot-rewards-list');
+
+      listEl.innerHTML = appState.lootRewards.map(r => {
+        const canAfford = appState.coins >= r.cost;
+        return `
+          <div class="bg-slate-950/85 border ${canAfford ? 'border-sparkYellow/40' : 'border-slate-800'} rounded-xl p-3.5 flex items-center justify-between gap-2.5">
+            <div>
+              <div class="text-sm font-extrabold text-white">${escapeHTML(r.title)}</div>
+              <div class="text-xs font-black text-sparkYellow mt-0.5">🪙 ${formatKC(r.cost)} KC</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="redeemLootReward('${r.id}')" class="px-3.5 py-2 rounded-xl text-xs font-black transition active:scale-95 ${
+                canAfford
+                  ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow'
+                  : 'bg-slate-800 text-slate-500'
+              }">Redeem</button>
+              <button onclick="deleteLootReward('${r.id}')" aria-label="Delete reward" class="p-1.5 text-slate-600 hover:text-rose-400 text-xs">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const historyEl = document.getElementById('redemption-history-list');
+      if (appState.redemptions.length === 0) {
+        historyEl.innerHTML = `<div class="text-xs text-slate-500 italic py-2">No rewards redeemed yet. Stack those Karma Coins!</div>`;
+      } else {
+        historyEl.innerHTML = appState.redemptions.map(item => `
+          <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-lg border border-slate-800/80 text-xs">
+            <div>
+              <span class="font-bold text-slate-200">${escapeHTML(item.title)}</span>
+              <span class="text-[10px] text-slate-500 ml-1.5">${item.date}</span>
+            </div>
+            <span class="font-black text-amber-400">-🪙 ${formatKC(item.cost)} KC</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderHistoryStats() {
+      const totalCash = appState.trips.reduce((s, t) => s + t.payout, 0);
+      const totalMiles = appState.trips.reduce((s, t) => s + t.miles, 0);
+      const avgDM = totalMiles > 0 ? totalCash / totalMiles : 0;
+
+      document.getElementById('life-cash').textContent = `$${totalCash.toFixed(2)}`;
+      document.getElementById('life-dm').textContent = `$${avgDM.toFixed(2)} / mi`;
+      document.getElementById('life-trips-miles').textContent = `${appState.trips.length} trips • ${totalMiles.toFixed(1)} mi`;
+      document.getElementById('life-coins').textContent = `🪙 ${formatKC(appState.lifetimeCoins)} KC`;
+      document.getElementById('history-count-badge').textContent = `${appState.trips.length} logs`;
+
+      const container = document.getElementById('trip-history-list');
+      if (appState.trips.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-500">No trips logged yet. Hit "Log Completed Trip" on the Dashboard!</div>`;
+        return;
+      }
+
+      container.innerHTML = appState.trips.map(t => {
+        const dm = t.miles > 0 ? (t.payout / t.miles).toFixed(2) : '0.00';
+        return `
+          <div class="bg-slate-950/85 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-black text-white">${escapeHTML(t.typeName)}</span>
+                <span class="text-[10px] font-bold text-slate-400">(${t.stops} stop${t.stops > 1 ? 's' : ''})</span>
+                <span class="text-[10px] font-black px-1.5 py-0.2 rounded bg-slate-800 text-blue-300">${t.rankGrade || '—'}</span>
+                <span class="text-[10px] text-slate-500">${t.date} ${t.time || ''}</span>
+              </div>
+              <div class="flex items-center gap-2.5 mt-1 text-xs">
+                <span class="font-black text-emerald-400">$${t.payout.toFixed(2)}</span>
+                <span class="text-slate-400">${t.miles.toFixed(1)} mi</span>
+                <span class="text-slate-300 font-bold">$${dm}/mi</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-right">
+                <div class="text-[11px] font-black text-blue-400">+${t.xp} XP</div>
+                <div class="text-[11px] font-black text-sparkYellow">+${formatKC(t.coins)} 🪙 KC</div>
+              </div>
+              <button onclick="deleteTripLog(${t.id})" aria-label="Delete trip" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 10. NAVIGATION, TOASTS & JSON BACKUP
+    // =========================================================================
+    function switchTab(tab) {
+      ['dashboard', 'upgrades', 'loot', 'history'].forEach(name => {
+        document.getElementById(`view-${name}`).classList.add('hidden');
+        const navBtn = document.getElementById(`nav-${name}`);
+        navBtn.classList.remove('text-sparkYellow', 'bg-slate-900/90', 'font-extrabold');
+        navBtn.classList.add('text-slate-400', 'font-bold');
+      });
+
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+      const activeNav = document.getElementById(`nav-${tab}`);
+      activeNav.classList.remove('text-slate-400', 'font-bold');
+      activeNav.classList.add('text-sparkYellow', 'bg-slate-900/90', 'font-extrabold');
+    }
+
+    function showToast(msg, style = 'xp') {
+      const stack = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      let cls = 'bg-slate-900 border-sparkYellow/60 text-sparkYellow';
+      if (style === 'levelup') cls = 'bg-gradient-to-r from-amber-400 to-sparkYellow border-white text-slate-950 font-black';
+      else if (style === 'error') cls = 'bg-rose-950 border-rose-500 text-rose-200';
+      else if (style === 'info') cls = 'bg-slate-900 border-slate-700 text-slate-200';
+
+      el.className = `px-4 py-3 rounded-xl border shadow-2xl text-xs font-extrabold text-center animate-pop ${cls}`;
+      el.textContent = msg;
+      stack.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function openSettingsModal() {
+      wipeConfirmReady = false;
+      document.getElementById('wipe-save-btn').textContent = 'Reset Save Data';
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function exportBackupJSON() {
+      const jsonStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `spark-quest-v2-${getTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON backup exported!', 'xp');
+    }
+
+    function copyBackupJSON() {
+      const ta = document.createElement('textarea');
+      ta.value = JSON.stringify(appState);
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Save JSON copied to clipboard!', 'xp');
+    }
+
+    function restoreFromJSON(rawStr) {
+      try {
+        const parsed = JSON.parse(rawStr);
+        if (typeof parsed.totalXP !== 'number' || !Array.isArray(parsed.trips)) {
+          throw new Error('Invalid save file');
+        }
+        appState = {
+          ...appState,
+          ...parsed,
+          upgrades: { ...appState.upgrades, ...(parsed.upgrades || {}) }
+        };
+        applyThemeClass(appState.activeTheme);
+        saveState();
+        renderAll();
+        closeSettingsModal();
+        showToast('✅ Save data imported successfully!', 'levelup');
+      } catch (e) {
+        showToast('Invalid JSON save data.', 'error');
+      }
+    }
+
+    function importBackupFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => restoreFromJSON(e.target.result);
+      reader.readAsText(file);
+    }
+
+    function importBackupText() {
+      const val = document.getElementById('import-json-text').value.trim();
+      if (val) restoreFromJSON(val);
+    }
+
+    let wipeConfirmReady = false;
+    function handleWipeSave() {
+      const btn = document.getElementById('wipe-save-btn');
+      if (!wipeConfirmReady) {
+        wipeConfirmReady = true;
+        btn.textContent = 'Tap Again to Confirm Wipe';
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Boot Application
+    window.onload = function () {
+      loadState();
+      selectTripType('curbside');
+      renderAll();
+    };
+  </script>
+</body>
+</html>
